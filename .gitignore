@@ -1,0 +1,25 @@
+# Python / Build
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Large local databases & run outputs (distributed separately via Release tarball)
+db/
+runs/
+test_runs/
+test_runs_local/
+
+# Temporary / IDE / OS files
+*.log
+*.tmp
+*.bak
+.DS_Store
+.vscode/
+.idea/

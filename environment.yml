@@ -1,0 +1,24 @@
+name: defensehub
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - python=3.11
+  - pip
+  - numpy>=1.24
+  - pandas>=2.0
+  - scipy>=1.11
+  - matplotlib>=3.8
+  - lightgbm>=4.0
+  - hmmer>=3.3
+  - foldseek>=9
+  - mmseqs2>=15
+  - pyrodigal>=3.0
+  - pip:
+      - torch>=2.2
+      - transformers>=4.40
+      - mdmparis-defense-finder>=2.0
+      - fair-esm>=2.0
+      - pytest>=8.0
+      - -e .

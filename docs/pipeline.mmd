@@ -1,0 +1,70 @@
+flowchart TD
+    IN["Input Genome(s)\nSingle FASTA (.fna/.fa/.fasta/.gz)\nor Batch Directory / Genome List"]
+
+    subgraph S1["Stage 1 | Slurm cpu partition (Unified ORF Calling)"]
+        PREP["Pyrodigal Unified ORF Calling\n(Single pass guarantees 100% identical gene_id = contig_i)"]
+        FAA["proteins.faa\n(gembase format >contig_i)"]
+        ORFS["orfs.tsv\n(coords, strand, aa_seq)"]
+        GFF["genome.gff\n(GFF3 + embedded ##FASTA)"]
+        PREP --> FAA
+        PREP --> ORFS
+        PREP --> GFF
+    end
+
+    IN --> PREP
+
+    subgraph S2["Stage 2 | Slurm Parallel Inference (--dependency=afterok:Stage1)"]
+        subgraph S2A["cpu partition (multi-core CPU)"]
+            DF["DefenseFinder v3.0.0\n(HMMER + MacSyFinder\nLocal DefenseFinder + CasFinder models)"]
+            DF_OUT["systems.tsv (known systems)\ngenes.tsv (system genes)\nhmmer.tsv (ALL raw/solo HMM hits)"]
+            DF --> DF_OUT
+        end
+
+        subgraph S2B["gpu partition (1x RTX 5090, offline)"]
+            GCLR["GeneCLR-DF (Offline GPU)\n(Local ESM2-35M + GeneCLR\nContig-aware 64/32 sliding windows)"]
+            GCLR_OUT["geneclr.tsv\nlogit_Def + 3 official thresholds\nFDR 0.1% / FDR 1% / Best-F1"]
+            GCLR --> GCLR_OUT
+        end
+
+        subgraph S2C["gpu partition (1x RTX 5090, offline)"]
+            DP["DefensePredictor (Offline GPU)\n(Local ESM2-150M + 5-fold Beaker\n+/-2 flanking gene context)"]
+            DP_OUT["defense_predictor.csv\nmean_log_odds + 2 thresholds\nStrict >= 4.0 / Sensitive >= 0.0"]
+            DP --> DP_OUT
+        end
+    end
+
+    FAA --> DF
+    ORFS --> GCLR
+    GFF --> DP
+
+    subgraph S3["Stage 3 | Slurm cpu partition (--dependency=afterok:2a,2b,2c)"]
+        JOIN["1:1 Gene-Level Alignment\nLossless merge on gene_id across ALL ORFs"]
+        TIER["Full-Union Tiering (Zero Drops)\nTier1: DF Known Complete System\nTier2: >=2 tools OR strict ML (FDR0.1% / DP>=4)\nTier3: Single-tool standard (FDR1% / DP>=2) or solo HMM\nTier4: Sensitive catch-all (Best-F1 / DP>=0)"]
+        CLUST["Defense System Assembly\n1. Preserve all DF systems + tag adjacent novel genes (<=2)\n2. Cluster remaining candidates per contig (gap <=3 ORFs)\n3. Retain isolated singletons as 1-gene candidate loci"]
+        JOIN --> TIER --> CLUST
+    end
+
+    ORFS --> JOIN
+    DF_OUT --> JOIN
+    GCLR_OUT --> JOIN
+    DP_OUT --> JOIN
+
+    subgraph OUT["Complete Outputs (<outdir>/<sample>/integrated/ + raw/)"]
+        O1["defense_systems_integrated.tsv\nAll known + novel defense systems"]
+        O2["defense_genes_all_candidates.tsv\nAll candidate defense genes (full union)"]
+        O3["all_genes_integrated.tsv\nEvery genome ORF with all 3 tool scores"]
+        O4["defense_proteins.faa & defense_loci.fna\nExtracted protein & locus DNA FASTAs"]
+        O5["defense_systems.gff3\nIGV / Proksee annotation track"]
+        O6["summary.json & report.md\nOverlap counts, tiers & top loci"]
+        O7["raw/ & slurm_logs/\nOriginal tool outputs & Slurm logs"]
+    end
+
+    CLUST --> O1
+    CLUST --> O2
+    CLUST --> O3
+    CLUST --> O4
+    CLUST --> O5
+    CLUST --> O6
+    DF_OUT -.-> O7
+    GCLR_OUT -.-> O7
+    DP_OUT -.-> O7

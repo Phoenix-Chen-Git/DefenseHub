@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "defensehub"
+version = "0.2.0"
+description = "End-to-end 4-engine prokaryotic anti-phage and anti-plasmid defense discovery, structural classification, and interactive track browser."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+authors = [
+    { name = "DefenseHub Authors" },
+]
+keywords = [
+    "bioinformatics",
+    "prokaryotic-defense",
+    "anti-phage",
+    "anti-plasmid",
+    "defensefinder",
+    "foldseek",
+    "prostt5",
+    "esmfold",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+]
+dependencies = [
+    "numpy>=1.23",
+    "pandas>=1.5",
+]
+
+[project.optional-dependencies]
+plot = [
+    "matplotlib>=3.7",
+]
+prep = [
+    "pyrodigal>=3.0",
+]
+dev = [
+    "pytest>=7.4",
+    "matplotlib>=3.7",
+]
+all = [
+    "matplotlib>=3.7",
+    "pyrodigal>=3.0",
+    "pytest>=7.4",
+]
+
+[project.urls]
+Homepage = "https://github.com/Phoenix-Chen-Git/DefenseHub"
+Repository = "https://github.com/Phoenix-Chen-Git/DefenseHub"
+Issues = "https://github.com/Phoenix-Chen-Git/DefenseHub/issues"
+
+[project.scripts]
+defensehub = "defensehub.cli:main"
+
+[tool.setuptools]
+packages = ["defensehub"]
